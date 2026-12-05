@@ -1,36 +1,13 @@
-name: Build Android APK
-
-on:
-  workflow_dispatch:
-  push:
-    branches: [ main ]
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install system dependencies for Buildozer
-        run: |
-          sudo apt-get update -y
-          sudo apt-get install -y --no-install-recommends \
-            git zip unzip openjdk-17-jdk python3-pip python3-setuptools python3-wheel \
-            autoconf libtool pkg-config zlib1g-dev libncurses-dev cmake libffi-dev libssl-dev
-          pip install --upgrade pip cython==0.29.36 buildozer
-
       - name: Build APK with Buildozer
         run: |
-          buildozer android debug
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: voucher-checker-apk
-          path: bin/*.apk
+          yes | buildozer android debug || true
+          SDK_DIR="$HOME/.buildozer/android/platform/android-sdk"
+          BT_DIR="$SDK_DIR/build-tools"
+          mkdir -p "$BT_DIR"
+          if [ -x "$SDK_DIR/tools/bin/sdkmanager" ]; then
+            yes | "$SDK_DIR/tools/bin/sdkmanager" --sdk_root="$SDK_DIR" "platform-tools" "platforms;android-33" "build-tools;33.0.2" || true
+          fi
+          if [ -d "$BT_DIR/33.0.2" ] && [ ! -e "$BT_DIR/38.0.0rc1" ]; then
+            ln -s "$BT_DIR/33.0.2" "$BT_DIR/38.0.0rc1"
+          fi
+          yes | buildozer android debug
